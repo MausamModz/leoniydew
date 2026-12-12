@@ -1,17 +1,30 @@
 #!/bin/sh
-# The iOS app, built on macOS with Xcode's command line tools. One IPA in the target folder, without the bundled sounds:
-# leoniydew-ios-<version>-no-sounds.ipa (the app downloads the sound library from the `sounds-<version>` release). It is
-# ad-hoc signed only, with the `Payload/Leoniydew.app` layout that AltStore, SideStore and Sideloadly install, signing
-# it with the user's own Apple ID.
+# The iOS app, built on macOS with Xcode's command line tools. By default two IPAs in the target folder:
+# leoniydew-ios-<version>.ipa with the bundled sounds (`content/` in the app, the packs Android's APK holds) and
+# leoniydew-ios-<version>-no-sounds.ipa without. Both are ad-hoc signed only, with the `Payload/Leoniydew.app` layout
+# that AltStore, SideStore and Sideloadly install, signing it with the user's own Apple ID.
 #
-#   tools/ios-dist.sh [NAME]   NAME: the IPA's base name, leoniydew-ios-<version> by default
+#   tools/ios-dist.sh [NAME]   NAME: the IPAs' base name, leoniydew-ios-<version> by default
+#   tools/ios-dist.sh --sim    the Simulator's app, with sounds: <target folder>/ios-sim/Leoniydew.app
 set -eu
 cd "$(dirname "$0")/.."
 
 target=aarch64-apple-ios
 platform=iPhoneOS
+if [ "${1:-}" = --sim ]; then
+    target=aarch64-apple-ios-sim
+    platform=iPhoneSimulator
+    # bindgen (signalsmith-stretch) hands clang Rust's triple, whose `sim` clang does not take.
+    export BINDGEN_EXTRA_CLANG_ARGS_aarch64_apple_ios_sim=--target=arm64-apple-ios-simulator
+fi
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
-name=${1:-leoniydew-ios-$version}
+no_sounds_only=0
+if [ "${1:-}" = "--no-sounds-only" ]; then
+    no_sounds_only=1
+    name="leoniydew-ios-$version"
+else
+    name=${1:-leoniydew-ios-$version}
+fi
 mkdir -p "${CARGO_TARGET_DIR:-target}"
 out=$(cd "${CARGO_TARGET_DIR:-target}" && pwd)
 export IPHONEOS_DEPLOYMENT_TARGET=14.0
@@ -76,9 +89,24 @@ PLIST
 plutil -lint "$app/Info.plist" >/dev/null
 printf 'APPL????' > "$app/PkgInfo"
 
+# The sounds as Android bundles them: the packs, without the web's gzipped copies.
+add_sounds() {
+    cat sounds/leoniydew-sounds.zip.[0-9][0-9][0-9] > "$work/sounds.zip"
+    unzip -q "$work/sounds.zip" 'content/*' -x '*.gz' -d "$app"
+    rm "$work/sounds.zip"
+    test -s "$app/content/index.json"
+}
 sign() {
     codesign --force --sign - --timestamp=none "$app"
 }
+if [ "$platform" = iPhoneSimulator ]; then
+    add_sounds
+    sign
+    rm -rf "$out/ios-sim"
+    mv "$work/Payload" "$out/ios-sim"
+    echo "wrote $out/ios-sim/Leoniydew.app"
+    exit 0
+fi
 ipa() {
     sign
     rm -f "$out/$1.ipa"
@@ -86,3 +114,11 @@ ipa() {
     echo "wrote $out/$1.ipa"
 }
 ipa "$name-no-sounds"
+# Skip the sound library when requested.
+if [ "$no_sounds_only" = "1" ]; then
+    echo "No-sounds-only build complete."
+    exit 0
+fi
+# Full build: include the sound library.
+add_sounds
+ipa "$name"

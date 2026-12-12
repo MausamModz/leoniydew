@@ -79,7 +79,7 @@ const HINT_ALPHA: f32 = 0.3;
 
 /// The version shown after the app name.
 pub fn version() -> String {
-    "0.5.5 G".to_owned()
+    "0.5.6 G".to_owned()
 }
 
 /// The main menu's tabs, in strip order.

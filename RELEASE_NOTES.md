@@ -1,18 +1,16 @@
-Leoniydew 0.5.5
+Leoniydew 0.5.6
 
-- Rack. Copy, Paste and rack presets keep Leoniydew's own modules and plugin modules, Clear Rack keeps a plugin instrument, and plugin modules can save and load presets of their own.
-- Piano roll. Ghost notes show the channel's other tracks and clips, with a Ghosts switch in the snap menu, and their velocity and pan show in the graph lane. A long press on a ghost note opens its clip.
-- Piano roll view. Notes show their names, the channel's name sits under the ruler, and you can zoom out to a whole long clip or in to single 1/128 steps.
-- Value bubble. Dragging a knob or slider shows its value in a bubble. Turn it off in Settings.
-- Note effects. Changing a note effect such as Transpose no longer leaves notes hanging.
-- Previews. A large audio file starts playing in the sample pickers and Songs while the rest of it loads.
-- Song archives. Archives over 512 MiB open, import and unzip. A song in an archive's unzipped folder finds the archive's samples, and project ZIPs now include samples loaded in the Lemon samplers and samples from library folders.
-- Android. Back closes the open panel first and then asks "Exit Leoniydew?". Settings > Library folders adds folders from outside Leoniydew to Songs and the pickers. Multi-core processing can be turned on in Settings and starts off.
-- Android audio. Level meters no longer disappear at small buffer sizes, a 4096-frame buffer size is available, and the screen redraws at most 60 times a second while playing, leaving more time for audio.
-- Recording. A new Input gain setting under Audio input, and Calibrate now works with quiet microphones in a noisy room.
-- Mixer. The master track shows its live peak in dB, in red above 0 dB, and the meters fall faster.
-- Instruments. MiniSynth's slide starts fresh on each new note, a sample newly loaded into the DW Sampler plays at its own pitch on middle C, and the DW Sampler's Import opens .dwp and .sfz programs.
-- Lemon plugins. Updated to the latest Lemon Studio, Tesla's Convert to score puts its notes in a new clip at the playhead, and the type-in box has an OK button.
-- Drum editor. The Sample tab's waveform shows Sample Start and Stretch.
-- Audio clips. A clip's sound stays in line with the playlist when you change its Speed, thanks to tw12992.
-- Save dialog. The estimated length follows tempo automation.
+- Android sound. A new Sound mode setting with Stable, the default, and Low latency. Stable uses Android's normal audio mode as 0.5.3 did, for lower CPU use and fewer crackles, and screen recorders can capture Leoniydew again.
+- CPU. Effects on silent channels and idle SoundFont Players rest until sound reaches them again, and analyzers only run while their panel is open.
+- Bluetooth. At small buffer sizes the playhead and meters stay in step with Bluetooth headphones.
+- Export. Exports render on their own thread, so they finish faster and show a progress bar with a cancel button. The silent tail ends after 2 seconds instead of 30, and a new Sample rate choice renders a 22,050 Hz project at 44.1 or 48 kHz.
+- Time-stretch. Synced audio clips stretch with Signalsmith Stretch on desktop and phones, so loops keep their sound at other tempos.
+- Playlist. A selected audio clip has fade-in and fade-out handles on its top edge, Copy in the clip menu closes the menu and says Copied, and copied clips can be pasted into another song.
+- Key detection. Detect key in an audio clip's More menu and in the audio clip editor tells you a sample's key and scale.
+- Slides. After a slide note, the next note glides on from where the slide ended, in MiniSynth, GMSynth, SuperSaw, DW Sampler and 3x Osc.
+- Play notes that started earlier. A new setting, off by default, plays the notes that began before the playhead when you start in the middle of a song.
+- Rack. Tapping a send's name opens the channel it sends to.
+- Browsers. My Files in the sample picker lists every folder of your user folder.
+- Sound library. On Android the app asks before downloading the sound library, and Settings can download or remove it.
+- Loading. A loading screen shows at start and while a stretched clip renders.
+- Lemon plugins. Updated to the latest Lemon Studio, Citrus's Vol > Env no longer silences an operator, and a song with damaged plugin data no longer crashes the app.

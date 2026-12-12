@@ -131,41 +131,16 @@ impl Row {
     }
 }
 
-fn lemon_display_name(_uid: &str, original: &'static str) -> &'static str {
-    match original {
-        "Lemon Trio" => "Trio",
-        "Lemon Sampler" => "Sampler",
-        "Lemon Parametric EQ" => "Parametric EQ 2",
-        "Lemon Soft Clipper" => "Soft Clipper 2",
-        "Lemon Fast Distortion" => "Fast Distortion",
-        "Lemon Balance" => "Balance",
-        "Lemon Stereo Enhancer" => "Stereo Enhancer",
-        "Lemon Transient Processor" => "Transient Processor",
-        "Lemon Chorus" => "Chorus 2",
-        "Lemon Stereo Shaper" => "Stereo Shaper",
-        "Lemon Filter" => "Filter 2",
-        "Lemon Flanger" => "Flanger 2",
-        "Lemon Phaser" => "Phaser 2",
-        "Lemon Delay" => "Delay 2",
-        "Lemon Vocoder" => "Vocoder",
-        "Lemon Formula Controller" => "Formula Controller",
-        "Lemon Peak Controller" => "Peak Controller",
-        "Lemon Drum Sampler" => "Drum Sampler",
-        "Lemon Slicer" => "Slicer 2",
-        _ => original,
-    }
-}
-
 /// The Modules sections: [`SECTIONS`], then Lemon Studio's built-in plugins ([`crate::plugins::builtin`]), on every
 /// platform, in their own, LEMON STUDIO (#86): the instruments, then the effects, each by name.
 fn sections() -> Vec<(Option<&'static str>, Vec<Entry>)> {
-    let mut lemon: Vec<_> = crate::plugins::builtin::all().iter()
-        .map(|plugin| PluginEntry {
-            uid: plugin.uid,
-            name: lemon_display_name(plugin.uid, plugin.name),
-            instrument: plugin.instrument(),
-        })
-        .collect();
+    let mut lemon: Vec<_> = (crate::plugins::builtin::all().iter())
+    .map(|plugin| PluginEntry {
+        uid: plugin.uid,
+        name: plugin.name,
+        instrument: plugin.instrument(),
+    })
+    .collect();
     lemon.sort_by(|a, b| (b.instrument.cmp(&a.instrument)).then_with(|| natural(a.name, b.name)));
     let lemon = (
         Some("LEMON STUDIO"),

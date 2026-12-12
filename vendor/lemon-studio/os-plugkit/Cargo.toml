@@ -10,6 +10,9 @@ publish = false
 doctest = false
 
 [features]
+default = ["gui"]
+# The editors' native windows, popups and type-in boxes (`win`, `x11`, `mac`), upstream's: Leoniydew builds them.
+gui = []
 # Leoniydew (vendored addition): the editors draw into Leoniydew's own window (`src/embed.rs`) on every platform, and
 # Leoniydew takes their host link's `Automate` (`embed::take_automate`).
 embed = ["os-hostlink/embed"]

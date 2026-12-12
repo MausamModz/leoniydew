@@ -7,7 +7,7 @@ name: Build (Android, iOS, Windows)
 # The sounds are downloaded by the app from the repository's `sounds-<version>` release, so none are bundled here.
 #
 # Run it by hand (Actions > Build > Run workflow): the files are in the run's Artifacts.
-# Or push a tag (git tag v0.5.5 && git push origin v0.5.5): the files are also attached to a GitHub Release.
+# Or push a tag (git tag v0.5.6 && git push origin v0.5.6): the files are also attached to a GitHub Release.
 on:
   push:
     tags: ["v*"]
@@ -79,7 +79,7 @@ jobs:
           export ANDROID_KEYSTORE_PASSWORD="$KS_PASS" ANDROID_KEY_ALIAS="$KS_ALIAS" ANDROID_KEY_PASSWORD="$KS_KEYPASS"
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/28.0.13004108"
           chmod +x tools/android-dist.sh android/gradlew
-          tools/android-dist.sh --release
+          tools/android-dist.sh --release --base
       - name: Remove signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/leoniydew-release.jks"
@@ -104,7 +104,7 @@ jobs:
           key: ios
       - run: |
           chmod +x tools/ios-dist.sh
-          tools/ios-dist.sh
+          tools/ios-dist.sh --no-sounds-only
       - uses: actions/upload-artifact@v4
         with:
           name: ios-ipa
@@ -140,7 +140,7 @@ jobs:
           version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
           tag=${GITHUB_REF_NAME}
           case "$GITHUB_REF" in refs/tags/*) ;; *) tag="v$version" ;; esac
-          bash tools/package-desktop.sh "leoniydew-$tag-windows-x86_64" target/x86_64-pc-windows-msvc/release
+          bash tools/package-desktop.sh "leoniydew-$tag-windows-x86_64" target/x86_64-pc-windows-msvc/release --no-sounds-only
       - uses: actions/upload-artifact@v4
         with:
           name: windows-zip

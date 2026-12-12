@@ -13,5 +13,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = 'Honeydew'
+rootProject.name = 'Leoniydew'
 include ':app'

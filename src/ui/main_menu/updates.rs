@@ -12,7 +12,7 @@
 
 use std::time::Duration;
 
-use eframe::egui::{Align2, Id, Rect, Ui, pos2, vec2};
+use eframe::egui::{Align2, Id, Rect, Ui, pos2};
 
 use super::{MainMenuAction, light_button, scroll};
 use crate::content::install::{self, SHIPPED_RELEASE};
@@ -133,7 +133,7 @@ impl UpdatesTab {
         if status.checking || status.update.running() || status.sounds.running() {
             ui.ctx().request_repaint_after(Duration::from_millis(250));
         }
-        let mut action = None;
+        let action = None;
         let offset = scroll(
             ui,
             id.with("scroll"),
@@ -196,7 +196,6 @@ impl UpdatesTab {
             band(m.u(GAP));
             let row = band(m.u(BUTTON_H));
             let left = Rect::from_x_y_ranges(row.left()..=row.left() + button_w, row.y_range());
-            let right = left.translate(vec2(button_w + m.u(GAP), 0.0));
             if latest.newer() {
                 let asset = latest.asset().is_some();
                 let name = match &status.update {
@@ -220,8 +219,9 @@ impl UpdatesTab {
                     }
                     _ => None,
                 };
-                if light_button(ui, cx, id.with("page"), right, "Release page", true) {
-                    action = Some(MainMenuAction::OpenLink(latest.html_url.clone()));
+                if let Some(told) = told {
+                    band(m.u(GAP));
+                    line(ui, band(m.u(LINE_H)), &told, FontSize::Pt10);
                 }
             }
         }

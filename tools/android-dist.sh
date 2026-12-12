@@ -1,20 +1,17 @@
 #!/bin/sh
-# Build the Android APK for 64-bit and 32-bit ARM WITHOUT the bundled sounds (-arm-base.apk): the app downloads the sound
-# library from the `sounds-<version>` release of the repository (#66). This is the only variant this repository builds.
-# Release signing uses environment variables, never checked-in keys.
-#
-#   tools/android-dist.sh [--release]     (--base is accepted and ignored: every build is a base build)
+# Build one APK for 64-bit and 32-bit ARM with the bundled sounds. Release signing uses environment variables, never checked-in keys.
+# --base leaves the sounds out (-base.apk): the app downloads them from the sound library's release (#66).
 set -eu
 cd "$(dirname "$0")/.."
 
 variant=debug
 task=assembleDebug
-base=-base
+base=
 for arg in "$@"; do
     case $arg in
         --release) variant=release; task=assembleRelease ;;
-        --base) ;;
-        *) echo "usage: tools/android-dist.sh [--release]" >&2; exit 2 ;;
+        --base) base=-base ;;
+        *) echo "usage: tools/android-dist.sh [--release] [--base]" >&2; exit 2 ;;
     esac
 done
 if [ "$variant" = release ]; then
@@ -39,9 +36,14 @@ export CARGO_TARGET_DIR=$(cd "${CARGO_TARGET_DIR:-target}" && pwd)
 export LEONIYDEW_ANDROID_BUILD_DIR=$CARGO_TARGET_DIR/android
 export CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS:-4}
 mkdir -p "$LEONIYDEW_ANDROID_BUILD_DIR/assets" "$LEONIYDEW_ANDROID_BUILD_DIR/jniLibs"
-# No sounds in the APK: the assets folder holds no `content/`.
 rm -rf "$LEONIYDEW_ANDROID_BUILD_DIR/assets/content"
 export LEONIYDEW_ANDROID_BASE=$base
+if [ -z "$base" ]; then
+    cat sounds/leoniydew-sounds.zip.[0-9][0-9][0-9] > "$LEONIYDEW_ANDROID_BUILD_DIR/sounds.zip"
+    # The .gz siblings are for web servers; Android reads the raw packs directly from its APK.
+    unzip -q "$LEONIYDEW_ANDROID_BUILD_DIR/sounds.zip" 'content/*' -x '*.gz' -d "$LEONIYDEW_ANDROID_BUILD_DIR/assets"
+    rm "$LEONIYDEW_ANDROID_BUILD_DIR/sounds.zip"
+fi
 # signalsmith-stretch's C++ links libc++_shared.so, which the APK has to ship beside libleoniydew.so.
 cargo ndk -t arm64-v8a -t armeabi-v7a --platform 26 --link-libcxx-shared -o "$LEONIYDEW_ANDROID_BUILD_DIR/jniLibs" rustc --release --locked --lib -- -C link-arg=-Wl,-z,max-page-size=16384
 debug_keystore=$PWD/android/debug.keystore
@@ -55,14 +57,17 @@ if [ "$variant" = debug ] && [ ! -f "$debug_keystore" ]; then
             -validity 10000 -dname 'CN=Android Debug,O=Android,C=US' >/dev/null 2>&1
     fi
 fi
-# Packaged afresh, so no stale output is reused.
+# Packaged afresh: Gradle's incremental packaging would keep the space of the sounds a --base build drops.
 rm -rf "$LEONIYDEW_ANDROID_BUILD_DIR/outputs/apk/$variant"
 android/gradlew -p android --no-daemon "$task"
 
 apk=$LEONIYDEW_ANDROID_BUILD_DIR/outputs/apk/$variant/app-$variant.apk
 "$sdk_tools/apksigner" verify "$apk"
 "$sdk_tools/zipalign" -c -P 16 4 "$apk"
-python3 - "$apk" <<'PY'
+python3 - "$apk" "$base" <<'PY'
+import base64
+import hashlib
+import json
 import sys
 import zipfile
 
@@ -70,8 +75,21 @@ with zipfile.ZipFile(sys.argv[1]) as apk:
     for abi in ('arm64-v8a', 'armeabi-v7a'):
         for lib in ('libleoniydew.so', 'libc++_shared.so'):
             assert apk.getinfo(f'lib/{abi}/{lib}').compress_type == zipfile.ZIP_STORED, abi + '/' + lib
-    assert not any(name.startswith('assets/content/') for name in apk.namelist()), 'sounds in the base APK'
-    print('Verified APK signature and alignment, without sounds')
+    if sys.argv[2]:
+        assert not any(name.startswith('assets/content/') for name in apk.namelist()), 'sounds in the base APK'
+        print('Verified APK signature and alignment, without sounds')
+        sys.exit()
+    assert apk.read('assets/content/CREDITS.txt'), 'missing sound credits'
+    index = json.loads(apk.read('assets/content/index.json'))
+    parts = {part['file']: part for entry in index['entries'] for part in entry['parts']}
+    for part in parts.values():
+        name = 'assets/content/' + part['file']
+        assert apk.getinfo(name).compress_type == zipfile.ZIP_STORED, name
+        data = apk.read(name)
+        assert len(data) == part['bytes'], part['file']
+        assert base64.b64encode(hashlib.sha256(data).digest()).decode() == part['sha256'], part['file']
+    assert not any(name.endswith('.gz') for name in apk.namelist()), 'redundant web assets'
+    print(f"Verified APK signature, alignment and {len(parts)} bundled sound packs")
 PY
 version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml | head -n 1)
 suffix=
